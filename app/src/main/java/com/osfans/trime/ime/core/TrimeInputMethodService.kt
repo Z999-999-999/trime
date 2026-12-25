@@ -122,7 +122,9 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 ACTION_SCRIPT_MODE -> setScriptMode(intent.getBooleanExtra("enabled", false))
+
                 ACTION_INPUT_TEXT -> intent.getStringExtra("text")?.let { commitText(it) }
+
                 ACTION_PRESS_KEY -> {
                     val code = intent.getIntExtra("keyCode", 0)
                     if (code != 0) sendDownUpKeyEvents(code)
