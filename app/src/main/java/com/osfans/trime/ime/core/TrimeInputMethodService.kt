@@ -142,7 +142,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         } else {
             candidatesView?.visibility = View.VISIBLE
             themeScope?.let { replaceInputViews(it) }
-            runCatching { requestShowSelf(0) }
+            runCatching { forceShowSelf() }
         }
     }
     companion object {
