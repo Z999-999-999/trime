@@ -7,6 +7,9 @@ package com.osfans.trime.ime.core
 
 import android.annotation.SuppressLint
 import android.app.Dialog
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -111,6 +114,40 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         }
     }
     private val rimeIntentReceiver = RimeIntentReceiver()
+
+    // --- AutoJs6 prototype: script mode (not for production; exported receiver) ---
+    @Volatile var scriptMode: Boolean = false
+        private set
+    private val scriptReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                ACTION_SCRIPT_MODE -> setScriptMode(intent.getBooleanExtra("enabled", false))
+                ACTION_INPUT_TEXT -> intent.getStringExtra("text")?.let { commitText(it) }
+                ACTION_PRESS_KEY -> {
+                    val code = intent.getIntExtra("keyCode", 0)
+                    if (code != 0) sendDownUpKeyEvents(code)
+                }
+            }
+            Timber.d("scriptReceiver action=%s scriptMode=%s", intent.action, scriptMode)
+        }
+    }
+    fun setScriptMode(enabled: Boolean) {
+        scriptMode = enabled
+        if (enabled) {
+            candidatesView?.visibility = View.GONE
+            // 1px empty view: keyboard window exists but invisible, no popup
+            runCatching { setInputView(View(this).apply { layoutParams = ViewGroup.LayoutParams(1, 1) }) }
+        } else {
+            candidatesView?.visibility = View.VISIBLE
+            themeScope?.let { replaceInputViews(it) }
+            runCatching { requestShowSelf(0) }
+        }
+    }
+    companion object {
+        const val ACTION_SCRIPT_MODE = "com.osfans.trime.SCRIPT_MODE"
+        const val ACTION_INPUT_TEXT = "com.osfans.trime.INPUT_TEXT"
+        const val ACTION_PRESS_KEY = "com.osfans.trime.PRESS_KEY"
+    }
 
     private val pkgNameCache = PackageNameCache(this)
 
@@ -242,6 +279,16 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             rimeIntentReceiver,
             intentFilter,
             ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        ContextCompat.registerReceiver(
+            this,
+            scriptReceiver,
+            IntentFilter().apply {
+                addAction(ACTION_SCRIPT_MODE)
+                addAction(ACTION_INPUT_TEXT)
+                addAction(ACTION_PRESS_KEY)
+            },
+            ContextCompat.RECEIVER_EXPORTED,
         )
     }
 
@@ -458,6 +505,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         ColorManager.removeOnChangedListener(onColorChangeListener)
         super.onDestroy()
         unregisterReceiver(rimeIntentReceiver)
+        runCatching { unregisterReceiver(scriptReceiver) }
         RimeDaemon.disconnect(javaClass.name)
     }
 
@@ -655,7 +703,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     fun superEvaluateInputViewShown() = super.onEvaluateInputViewShown()
 
     override fun onCreateInputView(): View? {
-        Timber.d("onCreateInputView")
+        Timber.d("onCreateInputView scriptMode=%s", scriptMode)
+        if (scriptMode) {
+            return View(this).apply { layoutParams = ViewGroup.LayoutParams(1, 1) }
+        }
         val scope = themeScope
         if (scope == null) {
             Timber.w("ThemeScope is not ready yet; deferring input view creation")
@@ -669,6 +720,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     override fun setInputView(view: View) {
         super.setInputView(view)
+        if (scriptMode) return
         val inputArea = contentView.findViewById<FrameLayout>(android.R.id.inputArea)
         inputArea.updateLayoutParams<ViewGroup.LayoutParams> {
             height = ViewGroup.LayoutParams.MATCH_PARENT
@@ -683,7 +735,11 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         isFullscreen: Boolean,
         isCandidatesOnly: Boolean,
     ) {
-        win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        if (scriptMode) {
+            win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+        } else {
+            win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
     }
 
     override fun onStartInput(

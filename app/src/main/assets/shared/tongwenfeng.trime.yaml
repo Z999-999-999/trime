@@ -1074,6 +1074,32 @@ tool_bar:
 
 #键盘布局
 preset_keyboards:
+  t9:
+    name: 九键拼音
+    ascii_mode: 0
+    width: 20
+    height: 58
+    lock: true
+    keys:
+    - {click: ',', label: '，'}
+    - {click: '1', label: 分词, composing: "'"}
+    - {click: '2', label: ABC, long_click: '2'}
+    - {click: '3', label: DEF, long_click: '3'}
+    - {click: BackSpace}
+    - {click: '.', label: '。'}
+    - {click: '4', label: GHI, long_click: '4'}
+    - {click: '5', label: JKL, long_click: '5'}
+    - {click: '6', label: MNO, long_click: '6'}
+    - {click: Menu, label: 方案}
+    - {click: Keyboard_symbols, label: 符号, long_click: Keyboard_number}
+    - {click: '7', label: PQRS, long_click: '7'}
+    - {click: '8', label: TUV, long_click: '8'}
+    - {click: '9', label: WXYZ, long_click: '9'}
+    - {click: Return, composing: Return1}
+    - {click: Mode_switch, label: 中英}
+    - {click: Keyboard_default, label: '26键'}
+    - {click: space, width: 40}
+    - {click: '0', label: '0'}
   default:
     author: "暖暖"
     name: 26键默认布局
