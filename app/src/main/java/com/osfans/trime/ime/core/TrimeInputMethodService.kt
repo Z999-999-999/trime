@@ -137,10 +137,22 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         scriptMode = enabled
         if (enabled) {
             candidatesView?.visibility = View.GONE
+            runCatching {
+                window.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+                window.window?.setBackgroundDrawableResource(android.R.color.transparent)
+                decorView.visibility = View.INVISIBLE
+            }
             // 1px empty view: keyboard window exists but invisible, no popup
             runCatching { setInputView(View(this).apply { layoutParams = ViewGroup.LayoutParams(1, 1) }) }
         } else {
             candidatesView?.visibility = View.VISIBLE
+            runCatching {
+                decorView.visibility = View.VISIBLE
+                window.window?.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+            }
             themeScope?.let { replaceInputViews(it) }
             runCatching { forceShowSelf() }
         }
